@@ -16,7 +16,8 @@ from app.exceptions import (
     FaceNotDetectedError,
     MultipleFacesError,
     PoorImageQualityError,
-    ModelError
+    ModelError,
+    PersonAlreadyExistsError
 )
 from app.vector_store import VectorStore
 
@@ -177,9 +178,12 @@ class FaceService:
 
         return results
 
+        # In app/face_service.py
+
     def register_face(self, person_id: str, images: list[str]) -> dict:
         """
         Registers a person by extracting embeddings from images and storing them.
+        Fails if the person_id already exists.
 
         Args:
             person_id: The unique ID for the person.
@@ -187,12 +191,20 @@ class FaceService:
 
         Returns:
             A dictionary containing the number of stored embeddings and their average quality.
+
+        Raises:
+            PersonAlreadyExistsError: If the person_id is already in the database.
         """
         logger.info(f"Starting registration for person_id: {person_id} with {len(images)} images.")
+
+        # --- ADD THIS CHECK ---
+        if self.vector_store.exists(person_id):
+            raise PersonAlreadyExistsError(person_id)
+        # ----------------------
+
         embedding_data = self.extract_embeddings(images)
 
         if not embedding_data:
-            # This case should ideally be caught by validators, but as a safeguard:
             raise FaceNotDetectedError("No valid faces found in any of the provided images.")
 
         embeddings = [item[0] for item in embedding_data]

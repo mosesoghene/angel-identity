@@ -47,3 +47,12 @@ class ModelError(FaceRecognitionError):
     """Raised for errors related to the face recognition model."""
     def __init__(self, message: str = "An error occurred with the face recognition model."):
         super().__init__(message, "MODEL_ERROR", status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+# In app/exceptions.py
+
+class PersonAlreadyExistsError(FaceRecognitionError):
+    """Raised when attempting to register a person_id that already exists."""
+    def __init__(self, person_id: str):
+        message = f"Person with ID '{person_id}' already exists. Use the PUT /faces/{person_id} endpoint to update."
+        super().__init__(message, "PERSON_ALREADY_EXISTS", status.HTTP_409_CONFLICT)

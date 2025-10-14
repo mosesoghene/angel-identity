@@ -133,6 +133,43 @@ class VectorStore:
             logger.error(f"Qdrant search failed: {e}")
             raise StorageError(f"Failed during vector search: {e}")
 
+        # In app/vector_store.py, inside the VectorStore class
+
+    def exists(self, person_id: str) -> bool:
+        """
+        Checks if any embeddings exist for a given person_id.
+
+        Args:
+            person_id: The unique identifier for the person.
+
+        Returns:
+            True if at least one embedding exists, False otherwise.
+        """
+        try:
+            # We can use the 'scroll' API with a limit of 1 and a filter to check for existence.
+            # This is more efficient than a full search if we don't need the vector data.
+            scroll_results = self.client.scroll(
+                collection_name=self.collection_name,
+                scroll_filter=models.Filter(
+                    must=[
+                        models.FieldCondition(
+                            key="person_id",
+                            match=models.MatchValue(value=person_id),
+                        )
+                    ]
+                ),
+                limit=1,
+                with_payload=False,
+                with_vectors=False
+            )
+            # The result is a tuple; the first element is the list of points.
+            return len(scroll_results[0]) > 0
+        except Exception as e:
+            logger.error(f"Failed to check existence for person_id '{person_id}': {e}")
+            # In case of a storage error, it's safer to assume it might exist to prevent duplicates.
+            # Or you could let the StorageError propagate. Let's be safe.
+            raise StorageError(f"Failed to check for existing person: {e}")
+
     def delete_embeddings(self, person_id: str) -> bool:
         """
         Deletes all embeddings associated with a specific person_id.
