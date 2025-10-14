@@ -7,7 +7,6 @@ import numpy as np
 import cv2
 from insightface.app import FaceAnalysis
 import time
-from pathlib import Path
 
 
 def setup_insightface_model():
@@ -153,7 +152,7 @@ def benchmark_inference_speed(app, image_path, num_runs=10):
         times = []
         for i in range(num_runs):
             start_time = time.time()
-            faces = app.get(img)
+            _ = app.get(img)
             elapsed = (time.time() - start_time) * 1000
             times.append(elapsed)
 
